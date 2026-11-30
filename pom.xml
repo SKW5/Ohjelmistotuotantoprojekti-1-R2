@@ -12,6 +12,9 @@
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <sonar.java.binaries>target/classes</sonar.java.binaries>
+        <sonar.projectKey>otp-2-p</sonar.projectKey>
+        <sonar.projectName>OTP-2-p</sonar.projectName>
     </properties>
     <dependencies>
         <dependency>

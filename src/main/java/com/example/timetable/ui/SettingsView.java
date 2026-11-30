@@ -18,11 +18,8 @@ import javafx.scene.layout.VBox;
 
 import java.sql.SQLException;
 import java.util.function.Consumer;
-import java.util.regex.Pattern;
 
 public class SettingsView extends VBox {
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
-
     private final profileRepository profileRepository;
     private final int loggedInUserId;
     private final Consumer<UserProfile> onProfileSaved;
@@ -265,13 +262,53 @@ public class SettingsView extends VBox {
         if (email.length() > 100) {
             return "profile.emailLength";
         }
-        if (!EMAIL_PATTERN.matcher(email).matches()) {
+        if (!isValidEmail(email)) {
             return "profile.invalidEmail";
         }
         if (major.length() > 100) {
             return "profile.majorLength";
         }
         return null;
+    }
+
+    static boolean isValidEmail(String email) {
+        if (email == null || email.isEmpty() || !email.equals(email.trim())) {
+            return false;
+        }
+
+        int at = email.indexOf('@');
+        if (at <= 0 || at != email.lastIndexOf('@') || at == email.length() - 1) {
+            return false;
+        }
+
+        String local = email.substring(0, at);
+        String domain = email.substring(at + 1);
+        if (local.length() > 64 || local.startsWith(".") || local.endsWith(".") || local.contains("..")) {
+            return false;
+        }
+        for (int i = 0; i < local.length(); i++) {
+            char c = local.charAt(i);
+            if (!(Character.isLetterOrDigit(c) || "!#$%&'*+-/=?^_`{|}~.".indexOf(c) >= 0)) {
+                return false;
+            }
+        }
+
+        if (domain.length() > 253 || !domain.contains(".")) {
+            return false;
+        }
+        String[] labels = domain.split("\\.", -1);
+        for (String label : labels) {
+            if (label.isEmpty() || label.length() > 63 || label.startsWith("-") || label.endsWith("-")) {
+                return false;
+            }
+            for (int i = 0; i < label.length(); i++) {
+                char c = label.charAt(i);
+                if (!(Character.isLetterOrDigit(c) || c == '-')) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private String profileSaveError(Throwable error) {
