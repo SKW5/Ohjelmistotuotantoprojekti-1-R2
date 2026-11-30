@@ -47,3 +47,4 @@ build/
 /target/site/
 /target/*
 /target/site/jacoco/
+/target/
