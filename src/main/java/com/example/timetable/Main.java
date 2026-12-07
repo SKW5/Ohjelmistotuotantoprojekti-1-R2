@@ -33,6 +33,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 public class Main extends Application {
 
@@ -55,6 +56,7 @@ public class Main extends Application {
     @Override
     public void start(Stage stage) {
         I18n.restoreLanguage();
+        I18n.setLocaleChangeListener(this::persistPreferredLocale);
         loadFonts();
         profileRepository = new profileRepository(this::openDatabaseConnection);
 
@@ -169,12 +171,32 @@ public class Main extends Application {
             loggedInUserId = loginRepository.getUserIdByEmail(email);
             String username = loginRepository.getUserNameByEmail(email);
             loggedInUserName = username != null && !username.isBlank() ? username : email;
-            loggedInUserProfile = new UserProfile(loggedInUserId, loggedInUserName, email, null);
+            String preferredLocale = loginRepository.getPreferredLocaleByEmail(email);
+            loggedInUserProfile = new UserProfile(
+                    loggedInUserId, loggedInUserName, email, null, preferredLocale);
+            Locale locale = Locale.forLanguageTag(preferredLocale);
+            I18n.setLocale(I18n.LANGUAGES.contains(locale) ? locale : I18n.ENGLISH);
         } else {
             loggedInUserName = email;
             loggedInUserProfile = null;
         }
         showApplication();
+    }
+
+    private void persistPreferredLocale(Locale locale) {
+        if (loggedInUserId <= 0 || profileRepository == null) return;
+        int userId = loggedInUserId;
+        Thread saver = new Thread(() -> {
+            try {
+                if (!profileRepository.updatePreferredLocale(userId, locale.toLanguageTag())) {
+                    System.err.println("Preferred locale was not saved for user " + userId);
+                }
+            } catch (SQLException error) {
+                System.err.println("Error saving preferred locale: " + error.getMessage());
+            }
+        }, "locale-save");
+        saver.setDaemon(true);
+        saver.start();
     }
 
     private void logout() {

@@ -34,6 +34,7 @@ class ProfileRepositoryTest {
         assertEquals("Ada", profile.getUsername());
         assertEquals("ada@example.com", profile.getEmail());
         assertEquals("Computer Science", profile.getMajor());
+        assertEquals("en-GB", profile.getPreferredLocale());
     }
 
     @Test
@@ -90,6 +91,31 @@ class ProfileRepositoryTest {
                 () -> repository.updateProfile(new UserProfile(1, "Ada", "ada@example.com", null)));
     }
 
+    @Test
+    void updatesPreferredLocaleForUser() throws Exception {
+        AtomicReference<String> sql = new AtomicReference<>();
+        AtomicReference<String> locale = new AtomicReference<>();
+        AtomicInteger userId = new AtomicInteger();
+        Connection connection = proxy(Connection.class, (method, args) -> {
+            if (method.equals("prepareStatement")) {
+                sql.set((String) args[0]);
+                return proxy(PreparedStatement.class, (preparedMethod, preparedArgs) -> {
+                    if (preparedMethod.equals("setString")) locale.set((String) preparedArgs[1]);
+                    if (preparedMethod.equals("setInt")) userId.set((Integer) preparedArgs[1]);
+                    if (preparedMethod.equals("executeUpdate")) return 1;
+                    return defaultValue(preparedMethod);
+                });
+            }
+            return defaultValue(method);
+        });
+
+        assertTrue(new profileRepository(connection).updatePreferredLocale(9, "ja-JP"));
+        assertEquals("ja-JP", locale.get());
+        assertEquals(9, userId.get());
+        assertTrue(sql.get().contains("preferred_locale = ?"));
+        assertTrue(sql.get().contains("WHERE user_id = ?"));
+    }
+
     private static Connection connectionForLoad(UserProfile profile, AtomicInteger userId) {
         ResultSet resultSet = proxy(ResultSet.class, (method, args) -> switch (method) {
             case "next" -> profile != null;
@@ -100,6 +126,7 @@ class ProfileRepositoryTest {
                     case "username" -> profile.getUsername();
                     case "email" -> profile.getEmail();
                     case "major" -> profile.getMajor();
+                    case "preferred_locale" -> profile.getPreferredLocale();
                     default -> null;
                 };
             }

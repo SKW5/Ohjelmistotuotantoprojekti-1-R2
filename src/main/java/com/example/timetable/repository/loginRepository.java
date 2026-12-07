@@ -61,4 +61,17 @@ public class loginRepository {
             return 0;
         }
     }
+
+    public String getPreferredLocaleByEmail(String email) {
+        String sql = "SELECT preferred_locale FROM student_timetable.users WHERE email = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, email);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? result.getString("preferred_locale") : "en-GB";
+            }
+        } catch (SQLException e) {
+            System.err.println("Error fetching preferred locale: " + e.getMessage());
+            return "en-GB";
+        }
+    }
 }

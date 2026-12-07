@@ -2,12 +2,26 @@ CREATE DATABASE IF NOT EXISTS student_timetable CHARACTER SET utf8mb4 COLLATE ut
 
 USE student_timetable;
 
+CREATE TABLE locales (
+    locale_tag VARCHAR(10) PRIMARY KEY,
+    locale_name VARCHAR(100) NOT NULL
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+INSERT INTO locales (locale_tag, locale_name) VALUES
+    ('en-GB', 'English'),
+    ('fi-FI', 'Suomi'),
+    ('ar-EG', 'العربية'),
+    ('ja-JP', '日本語');
+
 CREATE TABLE users (
                        user_id INT AUTO_INCREMENT PRIMARY KEY,
                        username VARCHAR(50) NOT NULL UNIQUE,
                        email VARCHAR(100) NOT NULL UNIQUE,
                        password_hash VARCHAR(255) NOT NULL,
-                       major VARCHAR(100) NULL
+                       major VARCHAR(100) NULL,
+                       preferred_locale VARCHAR(10) NOT NULL DEFAULT 'en-GB',
+                       CONSTRAINT fk_users_preferred_locale
+                           FOREIGN KEY (preferred_locale) REFERENCES locales(locale_tag)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE timetable_events (

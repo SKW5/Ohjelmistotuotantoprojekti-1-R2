@@ -24,7 +24,7 @@ public class profileRepository {
 
     public UserProfile findById(int userId) throws SQLException {
         String sql = """
-                SELECT user_id, username, email, major
+                SELECT user_id, username, email, major, preferred_locale
                 FROM student_timetable.users
                 WHERE user_id = ?
                 """;
@@ -40,7 +40,8 @@ public class profileRepository {
                             result.getInt("user_id"),
                             result.getString("username"),
                             result.getString("email"),
-                            result.getString("major")
+                            result.getString("major"),
+                            result.getString("preferred_locale")
                     );
                 }
             }
@@ -60,6 +61,22 @@ public class profileRepository {
                 statement.setString(2, profile.getEmail());
                 statement.setString(3, profile.getMajor());
                 statement.setInt(4, profile.getUserId());
+                return statement.executeUpdate() == 1;
+            }
+        });
+    }
+
+    public boolean updatePreferredLocale(int userId, String localeTag) throws SQLException {
+        String sql = """
+                UPDATE student_timetable.users
+                SET preferred_locale = ?
+                WHERE user_id = ?
+                """;
+
+        return withConnection(database -> {
+            try (PreparedStatement statement = database.prepareStatement(sql)) {
+                statement.setString(1, localeTag);
+                statement.setInt(2, userId);
                 return statement.executeUpdate() == 1;
             }
         });

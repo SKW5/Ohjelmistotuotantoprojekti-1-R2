@@ -202,6 +202,16 @@ class UserInterfaceTest {
                     insert.executeUpdate();
                     try (var keys = insert.getGeneratedKeys()) { assertTrue(keys.next()); userId = keys.getInt(1); }
                 }
+                var profiles = new com.example.timetable.repository.profileRepository(connection);
+                assertTrue(profiles.updatePreferredLocale(userId, "fi-FI"));
+                try (var localeQuery = connection.prepareStatement(
+                        "SELECT preferred_locale FROM student_timetable.users WHERE user_id = ?")) {
+                    localeQuery.setInt(1, userId);
+                    try (var localeResult = localeQuery.executeQuery()) {
+                        assertTrue(localeResult.next());
+                        assertEquals("fi-FI", localeResult.getString("preferred_locale"));
+                    }
+                }
                 String title = "Meeting · Ääkköset · اجتماع · 授業";
                 String location = "  Helsinki · قاعة · 教室 🏫  ";
                 var service = new AddEvent(new eventRepository(connection));

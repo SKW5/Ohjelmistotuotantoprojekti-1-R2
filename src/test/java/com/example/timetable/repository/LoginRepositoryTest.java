@@ -75,6 +75,16 @@ class LoginRepositoryTest {
         assertEquals(0, repository.getUserIdByEmail("ada@example.com"));
     }
 
+    @Test
+    void preferredLocaleLookupReturnsStoredLocale() {
+        AtomicReference<String> queriedEmail = new AtomicReference<>();
+        loginRepository repository = new loginRepository(connectionReturning(
+                resultSet(true, null, "fi-FI"), queriedEmail, null));
+
+        assertEquals("fi-FI", repository.getPreferredLocaleByEmail("ada@example.com"));
+        assertEquals("ada@example.com", queriedEmail.get());
+    }
+
     private static Connection connectionForUserId(Integer userId, AtomicReference<String> email,
                                                   SQLException failure) {
         ResultSet results = proxy(ResultSet.class, (method, args) -> switch (method) {

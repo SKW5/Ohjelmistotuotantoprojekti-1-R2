@@ -29,7 +29,7 @@ The project goal is to provide a straightforward, locally runnable timetable wit
 | Container support | Docker and Docker Compose; Dockerfile uses Maven 3.9 with Eclipse Temurin 21 |
 | CI configuration | Jenkins pipeline in `Jenkinsfile` |
 
-The JavaFX styles are in `src/main/resources/styles.css`; the bundled typeface files are in `src/main/resources/Fonts/`. The interface currently uses English text. There are no localized resource bundles in the repository.
+The JavaFX styles are in `src/main/resources/styles.css`; the bundled typeface files are in `src/main/resources/Fonts/`. The interface supports English, Finnish, Arabic (RTL), and Japanese using resource bundles under `src/main/resources/i18n/`.
 
 ## Architecture and development methodology
 
@@ -45,7 +45,20 @@ The application uses a layered design with a JavaFX presentation layer and a sma
 
 Persistence is implemented with JDBC and SQL rather than an ORM. Database connection settings are read from `DB_URL`, `DB_USER`, and `DB_PASSWORD`; defaults are provided for local development. Passwords are stored as BCrypt hashes.
 
-The database schema is initialized by [`Database/create.sql`](Database/create.sql). It defines `users`, `timetable_events`, and `reminders`. Events belong to a user; user deletion cascades to that user's events and reminders, and event deletion cascades to its reminders. The ER diagram and use-case diagram are available in [`Documents/`](Documents/README.md): [ER diagram](Documents/ER-diagram.png) and [use-case diagram](Documents/projekti-usecase.png). Project vision and sprint review documents are also included there.
+The database schema is initialized by [`Database/create.sql`](Database/create.sql). It defines `locales`, `users`, `timetable_events`, and `reminders`. Events belong to a user; user deletion cascades to that user's events and reminders, and event deletion cascades to its reminders. The maintained ER source is [`Documents/projekti-uml/ER-diagram.md`](Documents/projekti-uml/ER-diagram.md); the PNG is an earlier visual snapshot. The use-case diagram and project documents are available in [`Documents/`](Documents/).
+
+## Database localization
+
+The database and text columns use `utf8mb4` so user-entered names, majors, event titles, and locations can be stored and retrieved in any supported script without translating or altering the user's text. Dates and times remain typed SQL `DATE`/`TIME` values and are formatted at the UI boundary. Interface labels and stable color names are translated by the application resource bundles; translations are not duplicated in event rows. The `locales` table lists supported locale tags, and `users.preferred_locale` stores each signed-in user's selected language.
+
+For a new database, run [`Database/create.sql`](Database/create.sql). For an existing database, back it up and run migrations `006_utf8mb4.sql` and then `007_user_locale.sql` with `student_timetable` selected; DDL commits implicitly, so test on a restored clone first. Verify encodings and locale preferences with [`Database/check-localization.sql`](Database/check-localization.sql). Do not delete the Docker volume to apply schema changes.
+
+The opt-in integration test verifies multilingual text round-tripping, locale preference persistence, and EN/FI/AR/JA display formatting against a real MariaDB:
+
+```powershell
+$env:DB_LOCALIZATION_TEST = 'true'
+mvn '-Dtest=UserInterfaceTest#multilingualDatabaseRoundTripAndLocaleSwitch' test
+```
 
 Development artifacts show an iterative, sprint-based team process, with sprint review reports and a product vision document under `Documents/`. The Jenkins pipeline checks out the main branch, builds, runs tests, and publishes test and JaCoCo reports. It currently uses Windows `bat` steps, so the configured Jenkins agent needs to support those commands.
 

@@ -20,6 +20,7 @@ import java.time.format.DecimalStyle;
 import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.prefs.Preferences;
 
@@ -35,6 +36,7 @@ public final class I18n {
             Locale.setDefault(Locale.Category.FORMAT, get());
         }
     };
+    private static Consumer<Locale> localeChangeListener;
 
     private I18n() { }
 
@@ -54,6 +56,10 @@ public final class I18n {
         LOCALE.set(locale);
     }
 
+    public static void setLocaleChangeListener(Consumer<Locale> listener) {
+        localeChangeListener = listener;
+    }
+
     public static void restoreLanguage() {
         try {
             String tag = Preferences.userNodeForPackage(I18n.class).get("language", ENGLISH.toLanguageTag());
@@ -66,6 +72,7 @@ public final class I18n {
         setLocale(locale);
         try { Preferences.userNodeForPackage(I18n.class).put("language", locale.toLanguageTag()); }
         catch (SecurityException ignored) { /* Selection still works for this session. */ }
+        if (localeChangeListener != null) localeChangeListener.accept(locale);
     }
 
     public static String text(String key, Object... arguments) {
